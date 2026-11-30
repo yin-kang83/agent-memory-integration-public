@@ -1,0 +1,10 @@
+# NOTICE
+
+本仓包含与以下上游项目交互的适配代码，但**不是**该上游项目的 fork：
+
+- agent-memory / Nebula Memory
+- 作者：yb-zhai
+- 仓库：https://github.com/yb-zhai/agent-memory
+- 许可证：MIT
+
+本仓代码独立编写；未复制上游代码。若后续 vendor 上游代码，必须保留其 MIT 许可与来源声明。
