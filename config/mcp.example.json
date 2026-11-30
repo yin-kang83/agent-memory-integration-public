@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "nebula-memory": {
+      "command": "npx",
+      "args": ["-y", "nebula-memory-mcp"],
+      "env": {
+        "NEBULA_DATA_DIR": "${HOME}/.agent-memory"
+      }
+    }
+  },
+  "_note": "本地默认；不启用 Hindsight；数据目录在仓库外。"
+}
