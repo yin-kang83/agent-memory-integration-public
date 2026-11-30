@@ -1,0 +1,11 @@
+#!/bin/sh
+# 提交前阻止数据/密钥进入索引。
+set -u
+
+staged="$(git diff --cached --name-only --diff-filter=ACM | grep -E '(^|/)(data|memory)/|\.jsonl$|\.key$|\.token$|^\.env' || true)"
+if [ -n "$staged" ]; then
+  echo "COMMIT BLOCKED: 暂存区包含禁止入库的文件：" >&2
+  echo "$staged" >&2
+  exit 1
+fi
+exit 0
