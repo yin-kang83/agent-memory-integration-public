@@ -1,0 +1,36 @@
+#!/bin/sh
+# 阻止向原始上游仓库推送，阻止数据/密钥文件进入推送。
+set -u
+
+remote="${1:-}"
+url="${2:-}"
+pushurl="$(git remote get-url --push "$remote" 2>/dev/null || echo "$url")"
+
+fail() {
+  echo "PUSH BLOCKED: $1" >&2
+  echo "remote=$remote" >&2
+  echo "pushurl=$pushurl" >&2
+  exit 1
+}
+
+case "$pushurl" in
+  *github.com/yb-zhai/agent-memory*|*github.com:yb-zhai/agent-memory*)
+    fail "禁止向原始远端 yb-zhai/agent-memory 推送" ;;
+esac
+
+case "$pushurl" in
+  *agent-memory-integration*)
+    ;;
+  *)
+    fail "推送地址不是本仓私有远端（需包含 agent-memory-integration）" ;;
+esac
+
+sensitive="$(git ls-files | grep -E '(^|/)(data|memory)/|\.jsonl$|\.key$|\.token$|^\.env' || true)"
+if [ -n "$sensitive" ]; then
+  echo "PUSH BLOCKED: 仓库内存在禁止入库的文件：" >&2
+  echo "$sensitive" >&2
+  exit 1
+fi
+
+echo "PUSH GUARD OK: $pushurl"
+exit 0
