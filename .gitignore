@@ -1,0 +1,19 @@
+# 运行时数据，不得入库
+data/
+memory/
+*.jsonl
+*.key
+*.token
+.env
+.env.*
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+Thumbs.db
+
+var/
+.pytest_cache/
+
