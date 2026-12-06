@@ -28,6 +28,30 @@ class GatewayTest(unittest.TestCase):
         self.backend = InMemoryBackend()
         self.gw = MemoryGateway(self.backend)
 
+    def test_non_numeric_importance_is_rejected_not_raised(self):
+        """非法 importance 必须降级返回，不能抛未捕获异常打断主流程。"""
+        r = self.gw.remember("proj_a", "experience", "正文", importance="high")
+        self.assertFalse(r.ok)
+        self.assertIn("importance", r.reason)
+
+    def test_non_numeric_limit_is_rejected_not_raised(self):
+        """非法 limit 必须降级返回，不能抛未捕获异常。"""
+        out = self.gw.recall("proj_a", "q", limit="many")
+        self.assertTrue(out.degraded)
+        self.assertIn("limit", out.reason)
+
+    def test_non_numeric_score_from_backend_does_not_crash_recall(self):
+        """后端返回脏分数时按 0 处理，不让召回整体崩掉。"""
+
+        class DirtyBackend(InMemoryBackend):
+            def recall(self, namespace, query, limit):
+                return [{"id": "r1", "kind": "experience", "text": "x", "score": "high"}]
+
+        gw = MemoryGateway(DirtyBackend())
+        out = gw.recall("proj_a", "q")
+        self.assertFalse(out.degraded)
+        self.assertEqual(out.hints[0].score, 0.0)
+
     def test_write_allowed_kind(self):
         r = self.gw.remember("proj_a", "experience",
                              "长投处置题先确认处置比例，再算投资收益")
