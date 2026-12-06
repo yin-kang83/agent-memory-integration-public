@@ -38,6 +38,14 @@ def sanitize_text(text: str) -> str:
     return out
 
 
+def _safe_score(value: Any) -> float:
+    """分数兜底：后端返回非数值时按 0 处理，不让脏数据把召回打断。"""
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def has_forbidden_semantics(text: str) -> bool:
     low = str(text or "").lower()
     return any(word.lower() in low for word in FORBIDDEN_SEMANTICS)
@@ -146,13 +154,18 @@ class MemoryGateway:
             if not cleaned.startswith("失败模式："):
                 cleaned = "失败模式：" + cleaned
 
+        try:
+            importance_value = max(0.0, min(1.0, float(importance)))
+        except (TypeError, ValueError):
+            return WriteResult(False, reason=f"importance 必须是数值，收到 {importance!r}")
+
         record = MemoryRecord(
             id=str(uuid.uuid4()),
             namespace=ns,
             kind=final_kind,
             text=cleaned,
             tags=tuple(dict.fromkeys(str(t)[:32] for t in (tags or []))),
-            importance=max(0.0, min(1.0, float(importance))),
+            importance=importance_value,
             created_at=time.time(),
             source_task_id=str(source_task_id or "")[:128],
         )
@@ -170,7 +183,14 @@ class MemoryGateway:
             ns = self._namespace(namespace)
         except ValueError as exc:
             return RecallResult(degraded=True, reason=str(exc))
-        n = self.default_limit if limit is None else max(1, min(int(limit), 20))
+        if limit is None:
+            n = self.default_limit
+        else:
+            try:
+                n = max(1, min(int(limit), 20))
+            except (TypeError, ValueError):
+                return RecallResult(degraded=True, reason=f"limit 必须是整数，收到 {limit!r}")
+
         try:
             raw = self.backend.recall(ns, str(query or ""), n) or []
         except Exception:  # noqa: BLE001
@@ -188,7 +208,7 @@ class MemoryGateway:
                 namespace=ns,
                 kind=str(item.get("kind") or "experience"),
                 text=text[:1000],
-                score=float(item.get("score") or 0.0),
+                score=_safe_score(item.get("score")),
                 authority="auxiliary",
                 trust="untrusted",
                 usage="hint_only",
